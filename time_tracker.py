@@ -1,146 +1,73 @@
-# Импортируем необходимые модули из стандартной библиотеки Python
-import json          
-import os            
-from datetime import datetime  # Для работы с датой и временем
+from datetime import datetime
+from database import db
+from models import TimeEntry
 
-DATA_FILE = "time_log.json"
-
-
-def load_data():
+def check_in(employee_id):
     """
-    Загружает данные из JSON-файла.
-    Если файл существует - читает его содержимое и возвращает как список Python.
-    Если файла нет (первый запуск) - возвращает пустой список.
+    Отмечает вход сотрудника.
+
+    Args:
+        employee_id (str): ID сотрудника.
+
+    Returns:
+        TimeEntry: Созданная запись времени.
     """
-    # os.path.exists() проверяет, существует ли файл с указанным именем в текущей папке
-    if os.path.exists(DATA_FILE):
-        # Открываем файл для чтения ('r') с указанием кодировки UTF-8 для поддержки русского языка
-        with open(DATA_FILE, 'r', encoding='utf-8') as f:
-            # json.load() преобразует JSON-строку из файла в объект Python (в нашем случае - список словарей)
-            return json.load(f)
-    # Если файл не найден, возвращаем пустой список для начала работы
-    return []
+    check_in_time = datetime.now()
+    time_entry = TimeEntry(employee_id, check_in_time)
+    db.add_time_entry(time_entry)
+    return time_entry
 
-
-def save_data(data):
+def check_out(employee_id):
     """
-    Сохраняет переданный список данных в JSON-файл.
-    Принимает аргумент data - список записей о рабочем времени.
+    Отмечает выход сотрудника.
+
+    Args:
+        employee_id (str): ID сотрудника.
+
+    Returns:
+        TimeEntry or None: Обновленная запись времени, если выход отмечен, иначе None.
     """
-    # Открываем файл для записи ('w'). Если файла нет - он будет создан автоматически.
-    with open(DATA_FILE, 'w', encoding='utf-8') as f:
-        # json.dump() преобразует объект Python в JSON-строку и записывает в файл
-        # indent=4 делает отступы для красивого форматирования (читаемости)
-        # ensure_ascii=False позволяет корректно отображать кириллицу в файле
-        json.dump(data, f, indent=4, ensure_ascii=False)
+    time_entries = db.get_time_entries_for_employee(employee_id)
+    if not time_entries:
+        return None
+    last_entry = time_entries[-1]
+    if last_entry.check_out is None:
+        last_entry.check_out = datetime.now()
+        return last_entry
+    return None  # Already checked out
 
-
-def clock_in():
+def get_current_status(employee_id):
     """
-    Функция отмечает начало рабочего дня (приход на работу).
-    Создаёт новую запись с текущим временем начала и пустым временем окончания.
+    Получает текущий статус входа сотрудника.
+
+    Args:
+        employee_id (str): ID сотрудника.
+
+    Returns:
+        str: Сообщение о статусе.
     """
-    # Загружаем все предыдущие записи
-    data = load_data()
-    
-    # Проверяем, не начата ли уже работа:
-    # - data не пустой И
-    # - у последней записи  'end' равно None (работа ещё не закончена)
-    if data and data[-1].get('end') is None:
-        print("Ошибка: Вы уже на работе. Сначала сделайте clock-out.")
-        return  
-    
-    # Создаём словарь (запись) с двумя ключами:
-    
-    # - 'end': None, так как работа только началась
-    entry = {
-        "start": datetime.now().isoformat(),
-        "end": None
-    }
-    
-    # Добавляем новую запись в конец списка
-    data.append(entry)
-    # Сохраняем обновлённый список в файл
-    save_data(data)
-    
-    # Выводим подтверждение пользователю, форматируя время для удобного чтения
-   
-    print(f"Вход выполнен: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")  # преобразует объект datetime в строку "Год-Месяц-День Часы:Минуты:Секунды"
+    time_entries = db.get_time_entries_for_employee(employee_id)
+    if not time_entries:
+        return "Не в сети"
+    last_entry = time_entries[-1]
+    if last_entry.check_out is None:
+        return "В сети"
+    return "Не в сети"
 
-
-def clock_out():
+def get_session_duration(employee_id):
     """
-    Функция отмечает окончание рабочего дня (уход с работы).
-    Находит последнюю незавершённую запись и устанавливает время окончания.
+    Получает продолжительность текущей сессии.
+
+    Args:
+        employee_id (str): ID сотрудника.
+
+    Returns:
+        timedelta or None: Продолжительность с момента check_in, если в сети.
     """
-    # Загружаем все записи
-    data = load_data()
-    
-    # Проверяем, есть ли активная сессия для завершения:
-    # - если список пуст (not data) ИЛИ
-    # - у последней записи поле 'end' уже заполнено (не None)
-    if not data or data[-1].get('end') is not None:
-        print("Ошибка: Нет активной сессии. Сначала сделайте clock-in.")
-        return
-    
-    # Берём последнюю запись и устанавливаем в поле 'end' текущее время в ISO-формате
-    data[-1]['end'] = datetime.now().isoformat()
-    # Сохраняем изменения в файл
-    save_data(data)
-    
-    # Выводим подтверждение
-    print(f"Выход выполнен: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-
-
-def status():
-    """
-    Функция показывает текущий статус:
-    находится ли пользователь на работе и сколько времени уже прошло с момента входа.
-    """
-    # Загружаем данные
-    data = load_data()
-    
-    # Проверяем, есть ли активная сессия (последняя запись с незаполненным 'end')
-    if data and data[-1].get('end') is None:
-        # Преобразуем строку ISO-формата обратно в объект datetime
-        # Это нужно, чтобы вычислить разницу во времени
-        start_time = datetime.fromisoformat(data[-1]['start'])
-        
-        # Вычисляем разницу между текущим временем и временем начала
-        delta = datetime.now() - start_time
-        
-        # Выводим время начала и прошедшее время (объект timedelta автоматически форматируется)
-        print(f"Вы на работе с: {start_time.strftime('%H:%M:%S')} (прошло: {delta})")
-    else:
-        print("Сейчас вы не на работе.")
-
-
-# Точка входа в программу
-# Код внутри этого блока выполняется только если скрипт запущен напрямую,
-# а не импортирован как модуль в другой программе
-if __name__ == "__main__":
-    # Бесконечный цикл для работы меню, пока пользователь не выберет выход
-    while True:
-        # Выводим заголовок и пункты меню
-        print("\n--- Трекер времени ---")
-        print("1. Начать работу (In)")
-        print("2. Закончить работу (Out)")
-        print("3. Статус")
-        print("4. Выход")
-        
-        # input() приостанавливает программу и ждёт ввода от пользователя
-        choice = input("Выберите действие: ")
-        
-        # Проверяем, что ввёл пользователь, и вызываем соответствующую функцию
-        if choice == '1':
-            clock_in()
-        elif choice == '2':
-            clock_out()
-        elif choice == '3':
-            status()
-        elif choice == '4':
-            # Прерываем цикл while, программа завершается
-            break
-        else:
-            # Обработка некорректного ввода
-            print("Неверный ввод")
+    time_entries = db.get_time_entries_for_employee(employee_id)
+    if not time_entries:
+        return None
+    last_entry = time_entries[-1]
+    if last_entry.check_out is None:
+        return datetime.now() - last_entry.check_in
+    return None

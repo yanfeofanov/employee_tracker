@@ -1,0 +1,1 @@
+перед запуском pip install customtkinter

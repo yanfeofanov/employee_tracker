@@ -3,11 +3,9 @@ from time_tracker import check_in, check_out, get_current_status, get_session_du
 from reports import generate_employee_report, generate_all_employees_report, get_online_employees
 from utils import format_duration, format_datetime
 
+# Главная точка входа для приложения Employee Tracker.
+# Предоставляет консольное меню для регистрации и входа.
 def main():
-    """
-    Главная точка входа для приложения Employee Tracker.
-    Предоставляет консольное меню для регистрации и входа.
-    """
     print("Добро пожаловать в Систему отслеживания сотрудников")
 
     while True:
@@ -41,13 +39,10 @@ def main():
         else:
             print("Неверный выбор")
 
+# Меню сотрудника для отметки входа/выхода и отчетов.
+# Args:
+#     employee (Employee): Вошедший сотрудник.
 def employee_menu(employee):
-    """
-    Меню сотрудника для отметки входа/выхода и отчетов.
-
-    Args:
-        employee (Employee): Вошедший сотрудник.
-    """
     while True:
         status = get_current_status(employee.employee_id)
         session_duration = get_session_duration(employee.employee_id)

@@ -3,17 +3,12 @@ import os
 from datetime import datetime
 from models import Employee, TimeEntry
 
+# Псевдо-база данных, которая хранит данные в JSON-файлах для persistence.
 class PseudoDatabase:
-    """
-    Псевдо-база данных, которая хранит данные в JSON-файлах для persistence.
-    """
+    # Инициализирует PseudoDatabase.
+    # Args:
+    #     data_dir (str): Каталог для хранения файлов данных.
     def __init__(self, data_dir='data'):
-        """
-        Инициализирует PseudoDatabase.
-
-        Args:
-            data_dir (str): Каталог для хранения файлов данных.
-        """
         self.data_dir = data_dir
         os.makedirs(self.data_dir, exist_ok=True)
         self.employees_file = os.path.join(self.data_dir, 'employees.json')
@@ -24,10 +19,8 @@ class PseudoDatabase:
         self.last_employee_id = 0
         self.load_data()
 
+    # Загружает данные из JSON-файлов в память.
     def load_data(self):
-        """
-        Загружает данные из JSON-файлов в память.
-        """
         # Load metadata
         if os.path.exists(self.metadata_file):
             try:
@@ -70,10 +63,8 @@ class PseudoDatabase:
                 # File is empty or invalid, skip
                 pass
 
+    # Сохраняет текущие данные в JSON-файлы.
     def save_data(self):
-        """
-        Сохраняет текущие данные в JSON-файлы.
-        """
         # Save metadata
         metadata = {'last_employee_id': self.last_employee_id}
         with open(self.metadata_file, 'w') as f:
@@ -96,67 +87,47 @@ class PseudoDatabase:
         with open(self.time_entries_file, 'w') as f:
             json.dump(time_entries_data, f)
 
+    # Генерирует следующий уникальный ID сотрудника.
+    # Returns:
+    #     str: Новый ID.
     def get_next_employee_id(self):
-        """
-        Генерирует следующий уникальный ID сотрудника.
-
-        Returns:
-            str: Новый ID.
-        """
         self.last_employee_id += 1
         return str(self.last_employee_id)
 
+    # Добавляет сотрудника в базу данных.
+    # Args:
+    #     employee (Employee): Экземпляр Employee для добавления.
     def add_employee(self, employee):
-        """
-        Добавляет сотрудника в базу данных.
-
-        Args:
-            employee (Employee): Экземпляр Employee для добавления.
-        """
         self.employees[employee.employee_id] = employee
         self.save_data()
 
+    # Получает сотрудника по ID.
+    # Args:
+    #     employee_id (str): ID сотрудника.
+    # Returns:
+    #     Employee or None: Экземпляр Employee, если найден.
     def get_employee(self, employee_id):
-        """
-        Получает сотрудника по ID.
-
-        Args:
-            employee_id (str): ID сотрудника.
-
-        Returns:
-            Employee or None: Экземпляр Employee, если найден.
-        """
         return self.employees.get(employee_id)
 
+    # Получает всех сотрудников.
+    # Returns:
+    #     list: Список экземпляров Employee.
     def get_all_employees(self):
-        """
-        Получает всех сотрудников.
-
-        Returns:
-            list: Список экземпляров Employee.
-        """
         return list(self.employees.values())
 
+    # Добавляет запись времени в базу данных.
+    # Args:
+    #     time_entry (TimeEntry): Экземпляр TimeEntry для добавления.
     def add_time_entry(self, time_entry):
-        """
-        Добавляет запись времени в базу данных.
-
-        Args:
-            time_entry (TimeEntry): Экземпляр TimeEntry для добавления.
-        """
         self.time_entries.append(time_entry)
         self.save_data()
 
+    # Получает записи времени для конкретного сотрудника.
+    # Args:
+    #     employee_id (str): ID сотрудника.
+    # Returns:
+    #     list: Список экземпляров TimeEntry.
     def get_time_entries_for_employee(self, employee_id):
-        """
-        Получает записи времени для конкретного сотрудника.
-
-        Args:
-            employee_id (str): ID сотрудника.
-
-        Returns:
-            list: Список экземпляров TimeEntry.
-        """
         return [entry for entry in self.time_entries if entry.employee_id == employee_id]
 
 # Глобальный экземпляр

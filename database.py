@@ -2,6 +2,7 @@ import json
 import os
 from datetime import datetime
 from models import Employee, TimeEntry
+import uuid
 
 # Псевдо-база данных, которая хранит данные в JSON-файлах для persistence.
 class PseudoDatabase:
@@ -16,20 +17,10 @@ class PseudoDatabase:
         self.metadata_file = os.path.join(self.data_dir, 'metadata.json')
         self.employees = {}  # employee_id -> Employee
         self.time_entries = []  # list of TimeEntry
-        self.last_employee_id = 0
         self.load_data()
 
     # Загружает данные из JSON-файлов в память.
     def load_data(self):
-        # Load metadata
-        if os.path.exists(self.metadata_file):
-            try:
-                with open(self.metadata_file, 'r') as f:
-                    metadata = json.load(f)
-                    self.last_employee_id = metadata.get('last_employee_id', 0)
-            except json.JSONDecodeError:
-                pass
-
         # Load employees
         if os.path.exists(self.employees_file):
             try:
@@ -38,13 +29,6 @@ class PseudoDatabase:
                     for emp_data in employees_data:
                         emp = Employee(**emp_data)
                         self.employees[emp.employee_id] = emp
-                        # Update last_id if higher
-                        try:
-                            emp_id_int = int(emp.employee_id)
-                            if emp_id_int > self.last_employee_id:
-                                self.last_employee_id = emp_id_int
-                        except ValueError:
-                            pass
             except json.JSONDecodeError:
                 # File is empty or invalid, skip
                 pass
@@ -65,15 +49,10 @@ class PseudoDatabase:
 
     # Сохраняет текущие данные в JSON-файлы.
     def save_data(self):
-        # Save metadata
-        metadata = {'last_employee_id': self.last_employee_id}
-        with open(self.metadata_file, 'w') as f:
-            json.dump(metadata, f)
-
         # Save employees
         employees_data = [vars(emp) for emp in self.employees.values()]
         with open(self.employees_file, 'w') as f:
-            json.dump(employees_data, f, default=str)
+            json.dump(employees_data, f, default=str, ensure_ascii=False)
 
         # Save time entries
         time_entries_data = []
@@ -85,14 +64,13 @@ class PseudoDatabase:
             }
             time_entries_data.append(data)
         with open(self.time_entries_file, 'w') as f:
-            json.dump(time_entries_data, f)
+            json.dump(time_entries_data, f, ensure_ascii=False)
 
     # Генерирует следующий уникальный ID сотрудника.
     # Returns:
     #     str: Новый ID.
     def get_next_employee_id(self):
-        self.last_employee_id += 1
-        return str(self.last_employee_id)
+        return str(uuid.uuid4())
 
     # Добавляет сотрудника в базу данных.
     # Args:

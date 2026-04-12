@@ -8,7 +8,7 @@ import os
 #     str: Отформатированная строка.
 def format_duration(duration):
     if duration is None:
-        return "Н/Д"
+        return "Рабочий день не начался"
     total_seconds = int(duration.total_seconds())
     hours, remainder = divmod(total_seconds, 3600)
     minutes, seconds = divmod(remainder, 60)

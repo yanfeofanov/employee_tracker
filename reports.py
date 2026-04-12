@@ -16,6 +16,10 @@ def generate_employee_report(employee_id):
     for entry in time_entries:
         if entry.check_out:
             total_time += entry.duration()
+        else:
+            # Добавляем время активной сессии
+            from datetime import datetime
+            total_time += datetime.now() - entry.check_in
     return {
         'employee': employee,
         'time_entries': time_entries,

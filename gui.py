@@ -34,56 +34,6 @@ class ModernColors:
     
     BORDER = "#2D2D45"
 
-class StyledButton(ctk.CTkButton):
-    """Стилизованная кнопка для главного меню"""
-    def __init__(self, master, icon="", text="", command=None, color=ModernColors.PRIMARY):
-        # Создаем контейнер для кнопки с эффектом карточки
-        self.card = ctk.CTkFrame(master, corner_radius=20, fg_color=ModernColors.BG_CARD, border_width=1, border_color=ModernColors.BORDER)
-        
-        # Создаем иконку
-        icon_frame = ctk.CTkFrame(self.card, width=60, height=60, corner_radius=30, fg_color=color)
-        icon_frame.pack(pady=(30, 15))
-        icon_frame.pack_propagate(False)
-        
-        self.icon_label = ctk.CTkLabel(icon_frame, text=icon, font=ctk.CTkFont(size=32))
-        self.icon_label.pack(expand=True)
-        
-        # Текст кнопки
-        self.text_label = ctk.CTkLabel(
-            self.card, 
-            text=text, 
-            font=ctk.CTkFont(size=16, weight="bold"),
-            text_color=ModernColors.TEXT_PRIMARY
-        )
-        self.text_label.pack(pady=(0, 20))
-        
-        # Эффекты при наведении
-        self.card.bind("<Enter>", self.on_enter)
-        self.card.bind("<Leave>", self.on_leave)
-        self.card.bind("<Button-1>", lambda e: command() if command else None)
-        
-        # Сохраняем параметры
-        self.original_border_color = ModernColors.BORDER
-        self.hover_color = color
-        
-    def on_enter(self, event):
-        """Эффект при наведении"""
-        self.card.configure(border_color=self.hover_color, border_width=2)
-        self.icon_label.configure(font=ctk.CTkFont(size=36))
-        self.text_label.configure(font=ctk.CTkFont(size=17, weight="bold"))
-    
-    def on_leave(self, event):
-        """Эффект при уходе курсора"""
-        self.card.configure(border_color=self.original_border_color, border_width=1)
-        self.icon_label.configure(font=ctk.CTkFont(size=32))
-        self.text_label.configure(font=ctk.CTkFont(size=16, weight="bold"))
-    
-    def pack(self, **kwargs):
-        self.card.pack(**kwargs)
-    
-    def grid(self, **kwargs):
-        self.card.grid(**kwargs)
-
 class PremiumEmployeeTracker:
     def __init__(self):
         self.root = ctk.CTk()
@@ -99,6 +49,7 @@ class PremiumEmployeeTracker:
         # Переменные
         self.current_employee = None
         self.status_update_id = None
+        self.login_show_password_var = ctk.BooleanVar(value=False)
         
         # Показываем экран авторизации
         self.show_auth_screen()
@@ -111,7 +62,10 @@ class PremiumEmployeeTracker:
     def get_total_employees(self):
         try:
             from database import db
-            return len(db.get_all_employees())
+            employees = db.get_all_employees()
+            # Фильтруем битые записи
+            valid_employees = [e for e in employees if e.name and e.name.isprintable()]
+            return len(valid_employees)
         except:
             return 0
     
@@ -225,13 +179,17 @@ class PremiumEmployeeTracker:
         if form_type == "login":
             self.login_btn.configure(fg_color=ModernColors.PRIMARY)
             self.register_btn.configure(fg_color=ModernColors.BG_SURFACE)
-            self.register_form.pack_forget()
-            self.login_form.pack(fill="both", expand=True)
+            if hasattr(self, 'register_form'):
+                self.register_form.pack_forget()
+            if hasattr(self, 'login_form'):
+                self.login_form.pack(fill="both", expand=True)
         else:
             self.login_btn.configure(fg_color=ModernColors.BG_SURFACE)
             self.register_btn.configure(fg_color=ModernColors.PRIMARY)
-            self.login_form.pack_forget()
-            self.register_form.pack(fill="both", expand=True)
+            if hasattr(self, 'login_form'):
+                self.login_form.pack_forget()
+            if hasattr(self, 'register_form'):
+                self.register_form.pack(fill="both", expand=True)
     
     def create_login_form(self):
         """Создание формы входа"""
@@ -265,12 +223,11 @@ class PremiumEmployeeTracker:
         self.login_password.pack(fill="x", pady=(0, 15))
         
         # Показать пароль
-        self.show_password_var = ctk.BooleanVar()
         show_check = ctk.CTkCheckBox(
             self.login_form,
             text="Показать пароль",
-            variable=self.show_password_var,
-            command=self.toggle_password,
+            variable=self.login_show_password_var,
+            command=self.toggle_login_password,
             fg_color=ModernColors.PRIMARY
         )
         show_check.pack(anchor="w", pady=(0, 30))
@@ -322,7 +279,7 @@ class PremiumEmployeeTracker:
         ctk.CTkLabel(self.register_form, text="Пароль", font=ctk.CTkFont(size=13), text_color=ModernColors.TEXT_SECONDARY).pack(anchor="w", pady=(0, 5))
         self.reg_password = ctk.CTkEntry(
             self.register_form,
-            placeholder_text="Минимум 6 символов",
+            placeholder_text="Минимум 3 символа",
             height=45,
             font=ctk.CTkFont(size=14),
             show="•",
@@ -359,9 +316,9 @@ class PremiumEmployeeTracker:
         )
         register_btn.pack(fill="x")
     
-    def toggle_password(self):
-        """Показать/скрыть пароль"""
-        if self.show_password_var.get():
+    def toggle_login_password(self):
+        """Показать/скрыть пароль входа"""
+        if self.login_show_password_var.get():
             self.login_password.configure(show="")
         else:
             self.login_password.configure(show="•")
@@ -375,12 +332,17 @@ class PremiumEmployeeTracker:
             messagebox.showerror("Ошибка", "Пожалуйста, заполните все поля")
             return
         
+        # Проверка формата email
+        if '@' not in email or '.' not in email:
+            messagebox.showerror("Ошибка", "Введите корректный email адрес")
+            return
+        
         employee = authenticate(email, password)
         if employee:
             self.current_employee = employee
             self.show_main_dashboard()
         else:
-            messagebox.showerror("Ошибка", "Неверный email или пароль")
+            messagebox.showerror("Ошибка", "Неверный email или пароль\n\nПроверьте правильность ввода данных")
     
     def do_register(self):
         """Обработка регистрации"""
@@ -389,29 +351,57 @@ class PremiumEmployeeTracker:
         password = self.reg_password.get()
         confirm = self.reg_confirm.get()
         
+        # Валидация полей
         if not name or not email or not password:
             messagebox.showerror("Ошибка", "Пожалуйста, заполните все поля")
             return
         
-        if len(password) < 6:
-            messagebox.showerror("Ошибка", "Пароль должен содержать минимум 6 символов")
+        if len(name) < 2:
+            messagebox.showerror("Ошибка", "Имя должно содержать минимум 2 символа")
+            return
+        
+        if '@' not in email or '.' not in email:
+            messagebox.showerror("Ошибка", "Введите корректный email адрес\nПример: name@domain.com")
+            return
+        
+        if len(password) < 3:
+            messagebox.showerror("Ошибка", "Пароль должен содержать минимум 3 символа")
             return
         
         if password != confirm:
             messagebox.showerror("Ошибка", "Пароли не совпадают")
             return
         
-        employee = register_employee(name, email, password)
-        if employee:
-            messagebox.showinfo("Успех!", f"Аккаунт успешно создан!\n\nВаш ID: {employee.employee_id}")
-            self.switch_form("login")
-            # Очищаем поля
-            self.reg_name.delete(0, 'end')
-            self.reg_email.delete(0, 'end')
-            self.reg_password.delete(0, 'end')
-            self.reg_confirm.delete(0, 'end')
-        else:
-            messagebox.showerror("Ошибка", "Пользователь с таким email уже существует")
+        # Пробуем зарегистрировать
+        try:
+            employee = register_employee(name, email, password)
+            if employee:
+                messagebox.showinfo("Успех!", f"Аккаунт успешно создан!\n\nВаш ID: {employee.employee_id}\n\nТеперь вы можете войти в систему")
+                # Очищаем поля
+                self.reg_name.delete(0, 'end')
+                self.reg_email.delete(0, 'end')
+                self.reg_password.delete(0, 'end')
+                self.reg_confirm.delete(0, 'end')
+                # Переключаемся на форму входа
+                self.switch_form("login")
+                # Очищаем поля входа
+                self.login_email.delete(0, 'end')
+                self.login_password.delete(0, 'end')
+            else:
+                # Проверяем, существует ли уже такой email
+                from database import db
+                email_exists = False
+                for emp in db.get_all_employees():
+                    if emp.email and emp.email == email:
+                        email_exists = True
+                        break
+                
+                if email_exists:
+                    messagebox.showerror("Ошибка", f"Пользователь с email '{email}' уже существует\n\nПожалуйста, используйте другой email или войдите в систему")
+                else:
+                    messagebox.showerror("Ошибка", "Не удалось создать аккаунт\nПроверьте правильность введенных данных")
+        except Exception as e:
+            messagebox.showerror("Ошибка", f"Произошла ошибка при регистрации:\n{str(e)}")
     
     def show_main_dashboard(self):
         """Главная панель управления"""
@@ -447,7 +437,7 @@ class PremiumEmployeeTracker:
         info_frame = ctk.CTkFrame(user_frame, fg_color="transparent")
         info_frame.pack(side="left")
         ctk.CTkLabel(info_frame, text=self.current_employee.name, font=ctk.CTkFont(size=14, weight="bold")).pack(anchor="e")
-        ctk.CTkLabel(info_frame, text=f"ID: {self.current_employee.employee_id}", font=ctk.CTkFont(size=11), text_color=ModernColors.TEXT_TERTIARY).pack(anchor="e")
+        ctk.CTkLabel(info_frame, text=f"ID: {self.current_employee.employee_id[:8]}...", font=ctk.CTkFont(size=11), text_color=ModernColors.TEXT_TERTIARY).pack(anchor="e")
         
         # Основной контент
         content = ctk.CTkFrame(self.root, fg_color="transparent")
@@ -464,7 +454,7 @@ class PremiumEmployeeTracker:
         self.duration_label = ctk.CTkLabel(status_bar, text="⏱ Время в сессии: 00:00:00", font=ctk.CTkFont(size=14), text_color=ModernColors.TEXT_SECONDARY)
         self.duration_label.pack(side="right", padx=25)
         
-        # Сетка для стилизованных кнопок
+        # Сетка для кнопок
         buttons_grid = ctk.CTkFrame(content, fg_color="transparent")
         buttons_grid.pack(expand=True, fill="both")
         
@@ -473,7 +463,7 @@ class PremiumEmployeeTracker:
             buttons_grid.grid_rowconfigure(i, weight=1)
             buttons_grid.grid_columnconfigure(i, weight=1)
         
-        # Создаем стилизованные кнопки
+        # Создаем кнопки
         buttons_data = [
             ("✅", "Начать работу", self.do_check_in, ModernColors.SUCCESS),
             ("❌", "Завершить работу", self.do_check_out, ModernColors.DANGER),
@@ -506,35 +496,11 @@ class PremiumEmployeeTracker:
             )
             text_label.pack(pady=(0, 30))
             
-            # Эффекты при наведении на карточку
-            def on_enter(e, c=card, ic=icon_container, il=icon_label, tl=text_label, col=color):
-                c.configure(border_color=col, border_width=2)
-                ic.configure(width=75, height=75, corner_radius=37.5)
-                il.configure(font=ctk.CTkFont(size=40))
-                tl.configure(font=ctk.CTkFont(size=18, weight="bold"))
-            
-            def on_leave(e, c=card, ic=icon_container, il=icon_label, tl=text_label):
-                c.configure(border_color=ModernColors.BORDER, border_width=1)
-                ic.configure(width=70, height=70, corner_radius=35)
-                il.configure(font=ctk.CTkFont(size=36))
-                tl.configure(font=ctk.CTkFont(size=17, weight="bold"))
-            
-            def on_click(e, cmd=command):
-                cmd()
-            
             # Привязываем события
-            card.bind("<Enter>", on_enter)
-            card.bind("<Leave>", on_leave)
-            card.bind("<Button-1>", on_click)
-            icon_container.bind("<Enter>", on_enter)
-            icon_container.bind("<Leave>", on_leave)
-            icon_container.bind("<Button-1>", on_click)
-            icon_label.bind("<Enter>", on_enter)
-            icon_label.bind("<Leave>", on_leave)
-            icon_label.bind("<Button-1>", on_click)
-            text_label.bind("<Enter>", on_enter)
-            text_label.bind("<Leave>", on_leave)
-            text_label.bind("<Button-1>", on_click)
+            card.bind("<Button-1>", lambda e, cmd=command: cmd())
+            icon_container.bind("<Button-1>", lambda e, cmd=command: cmd())
+            icon_label.bind("<Button-1>", lambda e, cmd=command: cmd())
+            text_label.bind("<Button-1>", lambda e, cmd=command: cmd())
         
         # Кнопка выхода
         logout_btn = ctk.CTkButton(
@@ -653,10 +619,9 @@ class PremiumEmployeeTracker:
         headers_frame.pack_propagate(False)
         
         headers = ["№", "Дата", "Время входа", "Время выхода", "Длительность"]
-        widths = [50, 120, 150, 150, 150]
         
-        for header, width in zip(headers, widths):
-            ctk.CTkLabel(headers_frame, text=header, width=width, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=10)
+        for header in headers:
+            ctk.CTkLabel(headers_frame, text=header, font=ctk.CTkFont(size=12, weight="bold"), padx=20).pack(side="left", expand=True)
         
         # Данные
         for i, entry in enumerate(report['time_entries'], 1):
@@ -721,7 +686,7 @@ class PremiumEmployeeTracker:
             info.pack(side="left", padx=(10, 0), fill="both", expand=True)
             
             ctk.CTkLabel(info, text=emp.name, font=ctk.CTkFont(size=14, weight="bold"), anchor="w").pack(anchor="w")
-            ctk.CTkLabel(info, text=f"ID: {emp.employee_id}", font=ctk.CTkFont(size=11), text_color=ModernColors.TEXT_TERTIARY, anchor="w").pack(anchor="w")
+            ctk.CTkLabel(info, text=f"ID: {emp.employee_id[:8]}...", font=ctk.CTkFont(size=11), text_color=ModernColors.TEXT_TERTIARY, anchor="w").pack(anchor="w")
             
             # Статус
             status_badge = ctk.CTkFrame(card, corner_radius=15, fg_color=f"{ModernColors.SUCCESS}20")

@@ -1,1 +1,2 @@
 перед запуском pip install customtkinter
+переходите по сылке https://github.com/yanfeofanov/employee_tracker скачиваете файл в виде zip файла распаковываете запускаете с помощью VScode переходите в папку gui.py и перед запуском вводите команду pip install customtkinter а далее вводите команду python gui.py для запуска

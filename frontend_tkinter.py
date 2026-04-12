@@ -252,7 +252,7 @@ class EmployeeTrackerApp:
             status = get_current_status(self.current_employee.employee_id)
             session_duration = get_session_duration(self.current_employee.employee_id)
             
-            status_text = "✅ НА РАБОТЕ" if status == 'checked_in' else "❌ НЕ НА РАБОТЕ"
+            status_text = "✅ НА РАБОТЕ" if status == 'checked_in' else "❌  НА РАБОТЕ"
             if status is None:
                 status_text = "❓ НЕИЗВЕСТНО"
                 
@@ -274,19 +274,18 @@ class EmployeeTrackerApp:
         
     def do_check_in(self):
         """Отмечает вход"""
-    if not self.current_employee:
-        return
-        
-    try:
-        entry = check_in(self.current_employee.employee_id)
-        if entry:
-            # Показываем сообщение "Вы на работе"
-            messagebox.showinfo("Отметка входа", "✅ Вы на работе!")
-            self.update_status_display()
-        else:
-            messagebox.showwarning("Внимание", "Вы уже отметили вход!")
-    except Exception as e:
-        messagebox.showerror("Ошибка", f"Ошибка: {str(e)}")
+        if not self.current_employee:
+            return
+            
+        try:
+            entry = check_in(self.current_employee.employee_id)
+            if entry:
+                messagebox.showinfo("Успех", f"Вход отмечен в {format_datetime(entry.check_in)}")
+                self.update_status_display()
+            else:
+                messagebox.showwarning("Внимание", "Вы уже отметили вход!")
+        except Exception as e:
+            messagebox.showerror("Ошибка", f"Ошибка: {str(e)}")
             
     def do_check_out(self):
         """Отмечает выход"""

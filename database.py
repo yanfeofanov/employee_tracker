@@ -2,18 +2,14 @@ import json
 import os
 from datetime import datetime
 from models import Employee, TimeEntry
+import uuid
 
+# Псевдо-база данных, которая хранит данные в JSON-файлах для persistence.
 class PseudoDatabase:
-    """
-    Псевдо-база данных, которая хранит данные в JSON-файлах для persistence.
-    """
+    # Инициализирует PseudoDatabase.
+    # Args:
+    #     data_dir (str): Каталог для хранения файлов данных.
     def __init__(self, data_dir='data'):
-        """
-        Инициализирует PseudoDatabase.
-
-        Args:
-            data_dir (str): Каталог для хранения файлов данных.
-        """
         self.data_dir = data_dir
         os.makedirs(self.data_dir, exist_ok=True)
         self.employees_file = os.path.join(self.data_dir, 'employees.json')
@@ -21,22 +17,10 @@ class PseudoDatabase:
         self.metadata_file = os.path.join(self.data_dir, 'metadata.json')
         self.employees = {}  # employee_id -> Employee
         self.time_entries = []  # list of TimeEntry
-        self.last_employee_id = 0
         self.load_data()
 
+    # Загружает данные из JSON-файлов в память.
     def load_data(self):
-        """
-        Загружает данные из JSON-файлов в память.
-        """
-        # Load metadata
-        if os.path.exists(self.metadata_file):
-            try:
-                with open(self.metadata_file, 'r') as f:
-                    metadata = json.load(f)
-                    self.last_employee_id = metadata.get('last_employee_id', 0)
-            except json.JSONDecodeError:
-                pass
-
         # Load employees
         if os.path.exists(self.employees_file):
             try:
@@ -45,13 +29,6 @@ class PseudoDatabase:
                     for emp_data in employees_data:
                         emp = Employee(**emp_data)
                         self.employees[emp.employee_id] = emp
-                        # Update last_id if higher
-                        try:
-                            emp_id_int = int(emp.employee_id)
-                            if emp_id_int > self.last_employee_id:
-                                self.last_employee_id = emp_id_int
-                        except ValueError:
-                            pass
             except json.JSONDecodeError:
                 # File is empty or invalid, skip
                 pass
@@ -70,19 +47,12 @@ class PseudoDatabase:
                 # File is empty or invalid, skip
                 pass
 
+    # Сохраняет текущие данные в JSON-файлы.
     def save_data(self):
-        """
-        Сохраняет текущие данные в JSON-файлы.
-        """
-        # Save metadata
-        metadata = {'last_employee_id': self.last_employee_id}
-        with open(self.metadata_file, 'w') as f:
-            json.dump(metadata, f)
-
         # Save employees
         employees_data = [vars(emp) for emp in self.employees.values()]
         with open(self.employees_file, 'w') as f:
-            json.dump(employees_data, f, default=str)
+            json.dump(employees_data, f, default=str, ensure_ascii=False)
 
         # Save time entries
         time_entries_data = []
@@ -94,69 +64,48 @@ class PseudoDatabase:
             }
             time_entries_data.append(data)
         with open(self.time_entries_file, 'w') as f:
-            json.dump(time_entries_data, f)
+            json.dump(time_entries_data, f, ensure_ascii=False)
 
+    # Генерирует следующий уникальный ID сотрудника.
+    # Returns:
+    #     str: Новый ID.
     def get_next_employee_id(self):
-        """
-        Генерирует следующий уникальный ID сотрудника.
+        return str(uuid.uuid4())
 
-        Returns:
-            str: Новый ID.
-        """
-        self.last_employee_id += 1
-        return str(self.last_employee_id)
-
+    # Добавляет сотрудника в базу данных.
+    # Args:
+    #     employee (Employee): Экземпляр Employee для добавления.
     def add_employee(self, employee):
-        """
-        Добавляет сотрудника в базу данных.
-
-        Args:
-            employee (Employee): Экземпляр Employee для добавления.
-        """
         self.employees[employee.employee_id] = employee
         self.save_data()
 
+    # Получает сотрудника по ID.
+    # Args:
+    #     employee_id (str): ID сотрудника.
+    # Returns:
+    #     Employee or None: Экземпляр Employee, если найден.
     def get_employee(self, employee_id):
-        """
-        Получает сотрудника по ID.
-
-        Args:
-            employee_id (str): ID сотрудника.
-
-        Returns:
-            Employee or None: Экземпляр Employee, если найден.
-        """
         return self.employees.get(employee_id)
 
+    # Получает всех сотрудников.
+    # Returns:
+    #     list: Список экземпляров Employee.
     def get_all_employees(self):
-        """
-        Получает всех сотрудников.
-
-        Returns:
-            list: Список экземпляров Employee.
-        """
         return list(self.employees.values())
 
+    # Добавляет запись времени в базу данных.
+    # Args:
+    #     time_entry (TimeEntry): Экземпляр TimeEntry для добавления.
     def add_time_entry(self, time_entry):
-        """
-        Добавляет запись времени в базу данных.
-
-        Args:
-            time_entry (TimeEntry): Экземпляр TimeEntry для добавления.
-        """
         self.time_entries.append(time_entry)
         self.save_data()
 
+    # Получает записи времени для конкретного сотрудника.
+    # Args:
+    #     employee_id (str): ID сотрудника.
+    # Returns:
+    #     list: Список экземпляров TimeEntry.
     def get_time_entries_for_employee(self, employee_id):
-        """
-        Получает записи времени для конкретного сотрудника.
-
-        Args:
-            employee_id (str): ID сотрудника.
-
-        Returns:
-            list: Список экземпляров TimeEntry.
-        """
         return [entry for entry in self.time_entries if entry.employee_id == employee_id]
 
 # Глобальный экземпляр

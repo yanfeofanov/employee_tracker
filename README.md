@@ -14,4 +14,5 @@ python main.py
 Запуск (вариант с интерфейсом) 
 ```bash
 python gui.py
+
 ```

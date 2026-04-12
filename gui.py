@@ -11,6 +11,8 @@ from utils import format_duration, format_datetime
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
 
+
+
 class ModernColors:
     """Современная цветовая схема"""
     PRIMARY = "#6366F1"

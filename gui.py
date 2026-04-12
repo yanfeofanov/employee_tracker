@@ -1,4 +1,4 @@
-# modern_gui.py - Современный графический интерфейс для Employee Tracker (фиолетовая тема, компактный)
+# modern_gui.py - Современный графический интерфейс для Employee Tracker (фиолетовая тема)
 import customtkinter as ctk
 from tkinter import messagebox
 from datetime import datetime
@@ -15,19 +15,17 @@ class ModernEmployeeTracker:
     def __init__(self):
         self.root = ctk.CTk()
         self.root.title("Employee Tracker Pro")
-        self.root.geometry("900x550")  # Уменьшил высоту окна
+        self.root.geometry("900x550")
         
-        # Центрирование окна
-        self.center_window()
+        # Темно-фиолетовый фон
+        self.root.configure(fg_color="#1a0033")
         
         self.current_employee = None
         self.status_update_id = None
         
-        # Показываем экран авторизации
         self.show_auth_screen()
     
     def center_window(self):
-        """Центрирует окно на экране"""
         self.root.update_idletasks()
         width = self.root.winfo_width()
         height = self.root.winfo_height()
@@ -36,12 +34,17 @@ class ModernEmployeeTracker:
         self.root.geometry(f'{width}x{height}+{x}+{y}')
     
     def clear_window(self):
-        """Очищает все виджеты"""
         for widget in self.root.winfo_children():
             widget.destroy()
     
+    def get_total_employees_count(self):
+        try:
+            from database import db
+            return len(db.get_all_employees())
+        except:
+            return 0
+    
     def show_auth_screen(self):
-        """Современный экран авторизации"""
         self.clear_window()
         
         # Главный контейнер
@@ -63,13 +66,34 @@ class ModernEmployeeTracker:
             font=ctk.CTkFont(size=14),
             text_color="gray70"
         )
-        subtitle.pack(pady=(0, 50))
+        subtitle.pack(pady=(0, 20))
+        
+        # Счетчик зарегистрированных сотрудников
+        total_employees = self.get_total_employees_count()
+        
+        stats_frame = ctk.CTkFrame(main_frame, fg_color="#2a2a3e", corner_radius=15, border_width=1, border_color="#9C27B0")
+        stats_frame.pack(pady=10)
+        
+        stats_icon = ctk.CTkLabel(
+            stats_frame,
+            text="👥",
+            font=ctk.CTkFont(size=20)
+        )
+        stats_icon.pack(side="left", padx=(15, 5), pady=8)
+        
+        stats_label = ctk.CTkLabel(
+            stats_frame,
+            text=f"ЗАРЕГИСТРИРОВАНО СОТРУДНИКОВ: {total_employees}",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            text_color="#9C27B0"
+        )
+        stats_label.pack(side="left", padx=(0, 15), pady=8)
         
         # Карточка с кнопками
         card = ctk.CTkFrame(main_frame, corner_radius=15, border_width=2)
-        card.pack(pady=20, padx=100, fill="x")  # Убрал expand=True
+        card.pack(pady=20, padx=100, fill="x")
         
-        # Кнопки (фиолетовые)
+        # Кнопки
         btn_login = ctk.CTkButton(
             card,
             text="🔐 Вход в систему",
@@ -109,13 +133,11 @@ class ModernEmployeeTracker:
         btn_exit.pack(pady=15, padx=40, fill="x")
     
     def show_login_form(self):
-        """Современная форма входа"""
         self.clear_window()
         
         main_frame = ctk.CTkFrame(self.root, fg_color="transparent")
         main_frame.pack(expand=True, fill="both", padx=40, pady=40)
         
-        # Заголовок
         title = ctk.CTkLabel(
             main_frame,
             text="🔐 Вход в систему",
@@ -123,9 +145,8 @@ class ModernEmployeeTracker:
         )
         title.pack(pady=(0, 30))
         
-        # Карточка формы
         form_card = ctk.CTkFrame(main_frame, corner_radius=15)
-        form_card.pack(pady=20, padx=150, fill="x")  # Убрал expand=True
+        form_card.pack(pady=20, padx=150, fill="x")
         
         # Email
         email_label = ctk.CTkLabel(
@@ -160,7 +181,7 @@ class ModernEmployeeTracker:
         )
         self.password_entry.pack(padx=40, pady=(0, 20), fill="x")
         
-        # Чекбокс показать пароль
+        # Чекбокс
         self.show_password = ctk.CTkCheckBox(
             form_card,
             text="Показать пароль",
@@ -168,7 +189,7 @@ class ModernEmployeeTracker:
         )
         self.show_password.pack(anchor="w", padx=40, pady=(0, 20))
         
-        # Кнопки (фиолетовые)
+        # Кнопки
         btn_frame = ctk.CTkFrame(form_card, fg_color="transparent")
         btn_frame.pack(pady=20, padx=40, fill="x")
         
@@ -198,18 +219,15 @@ class ModernEmployeeTracker:
         )
         btn_back.pack(side="right", padx=(10, 0), expand=True, fill="x")
         
-        # Привязка Enter
         self.root.bind('<Return>', lambda e: self.do_login())
     
     def toggle_password_visibility(self):
-        """Переключение видимости пароля"""
         if self.show_password.get():
             self.password_entry.configure(show="")
         else:
             self.password_entry.configure(show="•")
     
     def do_login(self):
-        """Обработка входа"""
         email = self.email_entry.get().strip()
         password = self.password_entry.get()
         
@@ -226,13 +244,11 @@ class ModernEmployeeTracker:
             messagebox.showerror("Ошибка", "❌ Неверный email или пароль!")
     
     def show_register_form(self):
-        """Современная форма регистрации"""
         self.clear_window()
         
         main_frame = ctk.CTkFrame(self.root, fg_color="transparent")
         main_frame.pack(expand=True, fill="both", padx=40, pady=40)
         
-        # Заголовок
         title = ctk.CTkLabel(
             main_frame,
             text="📝 Регистрация нового сотрудника",
@@ -240,9 +256,8 @@ class ModernEmployeeTracker:
         )
         title.pack(pady=(0, 30))
         
-        # Карточка формы
         form_card = ctk.CTkFrame(main_frame, corner_radius=15)
-        form_card.pack(pady=20, padx=150, fill="x")  # Убрал expand=True
+        form_card.pack(pady=20, padx=150, fill="x")
         
         # Имя
         name_label = ctk.CTkLabel(
@@ -310,7 +325,7 @@ class ModernEmployeeTracker:
         )
         self.reg_confirm_entry.pack(padx=40, pady=(0, 20), fill="x")
         
-        # Кнопки (фиолетовые)
+        # Кнопки
         btn_frame = ctk.CTkFrame(form_card, fg_color="transparent")
         btn_frame.pack(pady=20, padx=40, fill="x")
         
@@ -341,7 +356,6 @@ class ModernEmployeeTracker:
         btn_back.pack(side="right", padx=(10, 0), expand=True, fill="x")
     
     def do_register(self):
-        """Обработка регистрации"""
         name = self.reg_name_entry.get().strip()
         email = self.reg_email_entry.get().strip()
         password = self.reg_password_entry.get()
@@ -366,10 +380,9 @@ class ModernEmployeeTracker:
             messagebox.showerror("Ошибка", "Email уже существует в системе!")
     
     def show_employee_menu(self):
-        """Компактное меню сотрудника"""
         self.clear_window()
         
-        # Верхняя панель с информацией (уменьшил высоту)
+        # Верхняя панель
         header_frame = ctk.CTkFrame(self.root, height=120, corner_radius=0)
         header_frame.pack(fill="x", padx=0, pady=0)
         header_frame.pack_propagate(False)
@@ -413,17 +426,16 @@ class ModernEmployeeTracker:
         separator = ctk.CTkFrame(self.root, height=2, fg_color="#9C27B0")
         separator.pack(fill="x", padx=20)
         
-        # Основной контент - сетка кнопок (компактно)
+        # Основной контент
         content_frame = ctk.CTkFrame(self.root, fg_color="transparent")
-        content_frame.pack(fill="both", expand=True, padx=40, pady=20)  # Уменьшил pady
+        content_frame.pack(fill="both", expand=True, padx=40, pady=20)
         
-        # Создаем сетку 2x2 для кнопок
         content_frame.grid_rowconfigure(0, weight=1)
         content_frame.grid_rowconfigure(1, weight=1)
         content_frame.grid_columnconfigure(0, weight=1)
         content_frame.grid_columnconfigure(1, weight=1)
         
-        # Кнопки меню (все фиолетовые, компактные)
+        # Кнопки меню
         buttons_config = [
             ("✅ Отметить вход", self.do_check_in, "🌅 Начать рабочий день"),
             ("❌ Отметить выход", self.do_check_out, "🌙 Завершить рабочий день"),
@@ -434,7 +446,6 @@ class ModernEmployeeTracker:
         for i, (text, command, subtitle) in enumerate(buttons_config):
             row, col = i // 2, i % 2
             
-            # Карточка кнопки
             card = ctk.CTkFrame(content_frame, corner_radius=12, border_width=1, border_color="#9C27B0")
             card.grid(row=row, column=col, padx=12, pady=12, sticky="nsew")
             
@@ -442,7 +453,7 @@ class ModernEmployeeTracker:
                 card,
                 text=text,
                 font=ctk.CTkFont(size=16, weight="bold"),
-                height=100,  # Уменьшил высоту кнопок
+                height=100,
                 corner_radius=10,
                 fg_color="#9C27B0",
                 hover_color="#7B1FA2",
@@ -450,7 +461,6 @@ class ModernEmployeeTracker:
             )
             btn.pack(expand=True, fill="both", padx=15, pady=15)
             
-            # Подзаголовок
             subtitle_label = ctk.CTkLabel(
                 card,
                 text=subtitle,
@@ -459,7 +469,7 @@ class ModernEmployeeTracker:
             )
             subtitle_label.pack(pady=(0, 10))
         
-        # Кнопка выхода (фиолетовая, компактная)
+        # Кнопка выхода
         logout_btn = ctk.CTkButton(
             content_frame,
             text="🚪 Выйти из аккаунта",
@@ -472,17 +482,14 @@ class ModernEmployeeTracker:
         )
         logout_btn.grid(row=2, column=0, columnspan=2, padx=12, pady=12, sticky="ew")
         
-        # Запускаем обновление статуса
         self.update_status()
     
     def update_status(self):
-        """Обновление статуса в реальном времени"""
         if self.current_employee:
             status = get_current_status(self.current_employee.employee_id)
             session_duration = get_session_duration(self.current_employee.employee_id)
             duration_str = format_duration(session_duration) if session_duration else "00:00:00"
             
-            # Меняем цвет статуса
             if status == "В сети":
                 self.status_label.configure(
                     text=f"✅ Статус: {status}",
@@ -495,12 +502,9 @@ class ModernEmployeeTracker:
                 )
             
             self.duration_label.configure(text=f"⏱ Время в сессии: {duration_str}")
-            
-            # Обновляем каждую секунду
             self.status_update_id = self.root.after(1000, self.update_status)
     
     def do_check_in(self):
-        """Отметка входа"""
         if self.current_employee:
             entry = check_in(self.current_employee.employee_id)
             if entry:
@@ -511,11 +515,10 @@ class ModernEmployeeTracker:
             else:
                 messagebox.showwarning(
                     "⚠️ Внимание",
-                    "Вы уже отметили вход!\nНе нужно отмечать вход повторно."
+                    "Вы уже отметили вход!"
                 )
     
     def do_check_out(self):
-        """Отметка выхода"""
         if self.current_employee:
             entry = check_out(self.current_employee.employee_id)
             if entry:
@@ -534,11 +537,10 @@ class ModernEmployeeTracker:
             else:
                 messagebox.showwarning(
                     "⚠️ Внимание",
-                    "Сначала нужно отметить вход!\nНельзя отметить выход без входа."
+                    "Сначала нужно отметить вход!"
                 )
     
     def show_report(self):
-        """Показывает отчет в современном окне"""
         if not self.current_employee:
             return
         
@@ -547,18 +549,15 @@ class ModernEmployeeTracker:
             messagebox.showinfo("📊 Информация", "У вас пока нет записей о работе")
             return
         
-        # Создаем новое окно
         report_window = ctk.CTkToplevel(self.root)
         report_window.title(f"Отчет - {report['employee'].name}")
         report_window.geometry("850x600")
         
-        # Центрируем окно
         report_window.update_idletasks()
         x = (report_window.winfo_screenwidth() // 2) - 425
         y = (report_window.winfo_screenheight() // 2) - 300
         report_window.geometry(f'+{x}+{y}')
         
-        # Заголовок
         header = ctk.CTkFrame(report_window, height=100, corner_radius=0)
         header.pack(fill="x")
         header.pack_propagate(False)
@@ -583,11 +582,9 @@ class ModernEmployeeTracker:
             text_color="gray70"
         ).pack(pady=(5, 8))
         
-        # Таблица с записями
         scrollable_frame = ctk.CTkScrollableFrame(report_window)
         scrollable_frame.pack(expand=True, fill="both", padx=20, pady=15)
         
-        # Заголовки таблицы
         headers_frame = ctk.CTkFrame(scrollable_frame, fg_color="#9C27B0", height=35)
         headers_frame.pack(fill="x", pady=(0, 8))
         headers_frame.pack_propagate(False)
@@ -597,13 +594,11 @@ class ModernEmployeeTracker:
         ctk.CTkLabel(headers_frame, text="Выход", width=230, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=5)
         ctk.CTkLabel(headers_frame, text="Длительность", width=150, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=5)
         
-        # Данные
         for i, entry in enumerate(report['time_entries'], 1):
             row_frame = ctk.CTkFrame(scrollable_frame, height=32)
             row_frame.pack(fill="x", pady=2)
             row_frame.pack_propagate(False)
             
-            # Чередование цветов строк
             if i % 2 == 0:
                 row_frame.configure(fg_color="gray25")
             
@@ -621,25 +616,21 @@ class ModernEmployeeTracker:
             dur_label.pack(side="left", padx=5)
     
     def show_online(self):
-        """Показывает онлайн сотрудников в современном окне"""
         online_employees = get_online_employees()
         
         if not online_employees:
             messagebox.showinfo("👥 Информация", "Сейчас нет сотрудников в сети")
             return
         
-        # Создаем новое окно
         online_window = ctk.CTkToplevel(self.root)
         online_window.title("Сотрудники в сети")
         online_window.geometry("500x400")
         
-        # Центрируем
         online_window.update_idletasks()
         x = (online_window.winfo_screenwidth() // 2) - 250
         y = (online_window.winfo_screenheight() // 2) - 200
         online_window.geometry(f'+{x}+{y}')
         
-        # Заголовок
         header = ctk.CTkFrame(online_window, height=70, corner_radius=0)
         header.pack(fill="x")
         header.pack_propagate(False)
@@ -657,7 +648,6 @@ class ModernEmployeeTracker:
             text_color="#4CAF50"
         ).pack()
         
-        # Список
         list_frame = ctk.CTkScrollableFrame(online_window)
         list_frame.pack(expand=True, fill="both", padx=20, pady=15)
         
@@ -666,7 +656,6 @@ class ModernEmployeeTracker:
             item_frame.pack(fill="x", pady=4)
             item_frame.pack_propagate(False)
             
-            # Индикатор онлайн
             online_indicator = ctk.CTkLabel(
                 item_frame,
                 text="🟢",
@@ -674,7 +663,6 @@ class ModernEmployeeTracker:
             )
             online_indicator.pack(side="left", padx=12)
             
-            # Информация
             info_label = ctk.CTkLabel(
                 item_frame,
                 text=f"{emp.name}",
@@ -692,14 +680,12 @@ class ModernEmployeeTracker:
             id_label.pack(side="right", padx=12)
     
     def logout(self):
-        """Выход из аккаунта"""
         if self.status_update_id:
             self.root.after_cancel(self.status_update_id)
         self.current_employee = None
         self.show_auth_screen()
     
     def run(self):
-        """Запуск приложения"""
         self.root.mainloop()
 
 if __name__ == "__main__":
